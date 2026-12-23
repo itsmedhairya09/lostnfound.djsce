@@ -22,23 +22,6 @@
     return post.posterId === getActiveOwnerId() || post.posterId === getDeviceOwnerId();
   }
 
-  // Helper: generate crisp offline SVG thumbnails for initial campus demo posts
-  function makeSvgCard(bg1, bg2, emoji, label) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
-      <defs>
-        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${bg1}"/>
-          <stop offset="100%" stop-color="${bg2}"/>
-        </linearGradient>
-      </defs>
-      <rect width="800" height="600" fill="url(#g)"/>
-      <circle cx="400" cy="260" r="125" fill="rgba(255,255,255,0.16)"/>
-      <text x="400" y="295" text-anchor="middle" font-size="120">${emoji}</text>
-      <text x="400" y="455" text-anchor="middle" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="30" opacity="0.92">${label}</text>
-    </svg>`;
-    return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
-  }
-
   function makeAvatarSvg(initials, color) {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
       <rect width="120" height="120" rx="60" fill="${color}"/>
@@ -46,89 +29,6 @@
     </svg>`;
     return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
   }
-
-  const SEED_POSTS = [
-    {
-      id: "seed-1",
-      title: "White AirPods Pro (2nd Gen) Case",
-      category: "Electronics",
-      location: "DJSCE Canteen — Table near juice counter",
-      description: "Found a white AirPods Pro charging case with a tiny blue lightning sticker on the back. Left it with the canteen supervisor.",
-      contactType: "whatsapp",
-      contact: "+91 98204 11223",
-      image: makeSvgCard("#1e3a8a", "#0ea5e9", "🎧", "AirPods Pro Case"),
-      posterName: "Riya Shah",
-      posterCollege: "DJSCE",
-      posterAvatar: makeAvatarSvg("RS", "#2563eb"),
-      posterId: "seed-user-1",
-      recovered: false,
-      createdAt: Date.now() - 1000 * 60 * 42
-    },
-    {
-      id: "seed-2",
-      title: "SVKM Student ID Card — B.Tech IT",
-      category: "ID & Cards",
-      location: "DJSCE Library — 3rd Floor Reading Room",
-      description: "Found on desk #14 near the window. Has a navy blue SVKM lanyard attached.",
-      contactType: "instagram",
-      contact: "@kabir.djsce",
-      image: makeSvgCard("#0f2942", "#334155", "🪪", "SVKM Student ID"),
-      posterName: "Kabir Patel",
-      posterCollege: "DJSCE",
-      posterAvatar: makeAvatarSvg("KP", "#0f766e"),
-      posterId: "seed-user-2",
-      recovered: false,
-      createdAt: Date.now() - 1000 * 60 * 165
-    },
-    {
-      id: "seed-3",
-      title: "Casio fx-991EX Scientific Calculator",
-      category: "Electronics",
-      location: "DJSCE 4th Floor Lab 402",
-      description: "Black Casio ClassWiz calculator left on the second bench after the afternoon practical.",
-      contactType: "email",
-      contact: "ananya.desai@svkm.edu",
-      image: makeSvgCard("#312e81", "#6366f1", "🧮", "Casio fx-991EX"),
-      posterName: "Ananya Desai",
-      posterCollege: "DJSCE",
-      posterAvatar: makeAvatarSvg("AD", "#7c3aed"),
-      posterId: "seed-user-3",
-      recovered: true,
-      createdAt: Date.now() - 1000 * 60 * 60 * 18
-    },
-    {
-      id: "seed-4",
-      title: "Bike Keys with Red Puma Keychain",
-      category: "Keys",
-      location: "DJSCE Main Gate Parking",
-      description: "Set of 2 keys (looks like a two-wheeler key + small locker key) with a red fabric keychain.",
-      contactType: "phone",
-      contact: "+91 97691 33445",
-      image: makeSvgCard("#7c2d12", "#ea580c", "🔑", "Keys + Red Keychain"),
-      posterName: "Devansh Joshi",
-      posterCollege: "DJSCE",
-      posterAvatar: makeAvatarSvg("DJ", "#ea580c"),
-      posterId: "seed-user-4",
-      recovered: false,
-      createdAt: Date.now() - 1000 * 60 * 60 * 26
-    },
-    {
-      id: "seed-5",
-      title: "Spiral Data Structures Notebook",
-      category: "Books & Notes",
-      location: "DJSCE Ground Floor — Bench near Xerox Shop",
-      description: "Blue Classmate spiral notebook with handwritten DSA notes and a black Pilot pen tucked inside.",
-      contactType: "whatsapp",
-      contact: "+91 99302 88776",
-      image: makeSvgCard("#065f46", "#10b981", "📓", "DSA Spiral Notebook"),
-      posterName: "Meera Kulkarni",
-      posterCollege: "DJSCE",
-      posterAvatar: makeAvatarSvg("MK", "#059669"),
-      posterId: "seed-user-5",
-      recovered: true,
-      createdAt: Date.now() - 1000 * 60 * 60 * 48
-    }
-  ];
 
   // State
   let posts = loadPosts();
@@ -218,14 +118,11 @@
   // Storage helpers
   function loadPosts() {
     try {
-      const raw = localStorage.getItem(STORAGE_POSTS_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_POSTS_KEY) || "[]");
+      // Drop the old sample posts still saved in visitors' browsers
+      if (Array.isArray(parsed)) return parsed.filter((p) => !String(p.id).startsWith("seed-"));
     } catch (_) {}
-    localStorage.setItem(STORAGE_POSTS_KEY, JSON.stringify(SEED_POSTS));
-    return [...SEED_POSTS];
+    return [];
   }
 
   function savePosts() {
