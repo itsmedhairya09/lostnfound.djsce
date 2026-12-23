@@ -4,22 +4,28 @@
   const STORAGE_THEME_KEY = "svkm_lnf_theme_v1";
   const STORAGE_DEVICE_KEY = "svkm_lnf_device_id_v1";
 
-  function getDeviceOwnerId() {
-    let id = localStorage.getItem(STORAGE_DEVICE_KEY);
-    if (!id) {
-      id = `device-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      localStorage.setItem(STORAGE_DEVICE_KEY, id);
-    }
-    return id;
-  }
+  // Shared database. The publishable key is safe to keep in public code.
+  const db = window.supabase.createClient(
+    "https://krsdezerxeypzluzebge.supabase.co",
+    "sb_publishable_Nj2m8ipXkElsVpGEi3lhcA_pBPxZP2g"
+  );
+  let userId = null;
 
-  function getActiveOwnerId() {
-    return currentUser?.id || getDeviceOwnerId();
+  async function ensureUser() {
+    if (userId) return userId;
+    const { data } = await db.auth.getSession();
+    let user = data.session?.user;
+    if (!user) {
+      const res = await db.auth.signInAnonymously();
+      if (res.error) throw res.error;
+      user = res.data.user;
+    }
+    userId = user.id;
+    return userId;
   }
 
   function isPostOwner(post) {
-    if (!post) return false;
-    return post.posterId === getActiveOwnerId() || post.posterId === getDeviceOwnerId();
+    return !!post && !!userId && post.posterId === userId;
   }
 
   function makeAvatarSvg(initials, color) {
@@ -31,7 +37,7 @@
   }
 
   // State
-  let posts = loadPosts();
+  let posts = [];
   let currentUser = loadUser();
   let activeStatus = "all";
   let activeCategory = "All";
@@ -116,21 +122,26 @@
   const toastEl = document.getElementById("toast");
 
   // Storage helpers
-  function loadPosts() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_POSTS_KEY) || "[]");
-      // Drop the old sample posts still saved in visitors' browsers
-      if (Array.isArray(parsed)) return parsed.filter((p) => !String(p.id).startsWith("seed-"));
-    } catch (_) {}
-    return [];
-  }
+  // Photos come from other people, so only accept embedded images
+  const safeImage = (v) => (/^data:image\/[a-z+]+[;,][^"<>]*$/i.test(v || "") ? v : "");
 
-  function savePosts() {
-    try {
-      localStorage.setItem(STORAGE_POSTS_KEY, JSON.stringify(posts));
-    } catch (_) {
-      showToast("Storage full — try removing older posts or using a smaller photo.");
+  async function refreshPosts() {
+    const { data, error } = await db.from("posts").select("*")
+      .order("created_at", { ascending: false }).limit(100);
+    if (error) {
+      showToast("Could not load posts: " + error.message);
+      return;
     }
+    posts = data.map((row) => ({
+      ...row.data,
+      id: row.id,
+      posterId: row.owner,
+      recovered: row.recovered,
+      createdAt: Date.parse(row.created_at),
+      image: safeImage(row.data.image),
+      posterAvatar: safeImage(row.data.posterAvatar)
+    }));
+    renderFeed();
   }
 
   function loadUser() {
@@ -512,15 +523,20 @@
   }
 
   // Toggle Recovered (owner only)
-  function togglePostRecovered(postId) {
+  async function togglePostRecovered(postId) {
     const idx = posts.findIndex((p) => p.id === postId);
     if (idx === -1) return;
     if (!isPostOwner(posts[idx])) {
       showToast("Only the person who posted this item can mark it recovered.");
       return;
     }
-    posts[idx].recovered = !posts[idx].recovered;
-    savePosts();
+    const next = !posts[idx].recovered;
+    const { data, error } = await db.from("posts").update({ recovered: next }).eq("id", postId).select("id");
+    if (error || !data.length) {
+      showToast("Could not update the post. Check your connection.");
+      return;
+    }
+    posts[idx].recovered = next;
     renderFeed();
     if (openDetailPostId === postId) {
       openDetailModal(postId);
@@ -586,10 +602,14 @@
     }
   });
 
-  deletePostBtn.addEventListener("click", () => {
+  deletePostBtn.addEventListener("click", async () => {
     if (!openDetailPostId) return;
+    const { data, error } = await db.from("posts").delete().eq("id", openDetailPostId).select("id");
+    if (error || !data.length) {
+      showToast("Could not delete the post. Check your connection.");
+      return;
+    }
     posts = posts.filter((p) => p.id !== openDetailPostId);
-    savePosts();
     detailModal.classList.add("hidden");
     openDetailPostId = null;
     renderFeed();
@@ -701,7 +721,8 @@
     itemLocation.focus();
   });
 
-  postForm.addEventListener("submit", (e) => {
+  let posting = false;
+  postForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!selectedPostImageData) {
       showToast("Please click or upload a photo of the item first!");
@@ -711,10 +732,19 @@
     const posterName = currentUser?.name || "DJSCE Student";
     const posterCollege = "DJSCE";
     const posterAvatar = currentUser?.avatar || makeAvatarSvg(getInitials(posterName), "#1d4ed8");
-    const posterId = getActiveOwnerId();
+    if (posting) return;
+    posting = true;
+    let posterId;
+    try {
+      posterId = await ensureUser();
+    } catch (err) {
+      posting = false;
+      showToast("Sign-in failed: " + err.message);
+      return;
+    }
 
     const newPost = {
-      id: `post-${Date.now()}`,
+      id: `post-${crypto.randomUUID()}`,
       title: itemTitle.value.trim(),
       category: itemCategory.value,
       location: itemLocation.value.trim(),
@@ -730,8 +760,13 @@
       createdAt: Date.now()
     };
 
+    const { error } = await db.from("posts").insert({ id: newPost.id, data: newPost });
+    posting = false;
+    if (error) {
+      showToast("Could not post: " + error.message);
+      return;
+    }
     posts.unshift(newPost);
-    savePosts();
     stopCameraStream();
     postModal.classList.add("hidden");
     resetAllFilters();
@@ -826,4 +861,8 @@
   initTheme();
   renderAccountUI();
   renderFeed();
+  ensureUser()
+    .catch((err) => showToast("Sign-in failed: " + err.message))
+    .finally(refreshPosts);
+  setInterval(refreshPosts, 60000);
 })();
