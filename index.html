@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LOST&amp;FOUND.DJSCE — Campus Lost &amp; Found</title>
+  <meta name="description" content="DJSCE Campus Lost & Found — Snap, post, search, and recover lost items at DJSCE." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation -->
+  <header class="navbar">
+    <div class="nav-container">
+      <!-- Brand + SVKM Logo -->
+      <a href="#" class="brand" id="brandHomeBtn" aria-label="LOST&FOUND.DJSCE Home">
+        <div class="svkm-logo">
+          <img src="svkm-logo.png" alt="SVKM Logo" />
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">LOST&amp;FOUND<span class="brand-dot">.DJSCE</span></span>
+          <span class="brand-sub">Campus Recovery Feed</span>
+        </div>
+      </a>
+
+      <!-- Search Bar -->
+      <div class="search-wrapper">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search items, locations, descriptions (e.g. AirPods, library, ID card)..."
+          aria-label="Search lost and found items"
+        />
+        <button type="button" id="clearSearchBtn" class="clear-search-btn hidden" aria-label="Clear search">&times;</button>
+      </div>
+
+      <!-- Nav Actions -->
+      <div class="nav-actions">
+        <button type="button" id="themeToggleBtn" class="icon-btn" title="Toggle dark/light mode" aria-label="Toggle theme">
+          <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg class="moon-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+          </svg>
+        </button>
+
+        <button type="button" id="openPostModalBtn" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>Post Found Item</span>
+        </button>
+
+        <button type="button" id="accountBtn" class="account-pill" aria-label="Account and profile">
+          <img id="navAvatarImg" class="nav-avatar hidden" alt="Profile avatar" />
+          <span id="navAvatarFallback" class="nav-avatar-fallback">?</span>
+          <span id="navAccountName" class="nav-account-name">Sign In</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- Hero / Stats Banner -->
+    <section class="hero-banner">
+      <div class="hero-info">
+        <div class="hero-badge">SVKM's DJSCE Campus Network</div>
+        <h1>Found something at DJSCE? Snap &amp; reunite it.</h1>
+        <p>Better than buried WhatsApp chats — post a photo, tag the exact campus location, and mark it recovered once returned.</p>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="stat-num" id="statActive">0</span>
+          <span class="stat-label">Active Items</span>
+        </div>
+        <div class="stat-card stat-recovered">
+          <span class="stat-num" id="statRecovered">0</span>
+          <span class="stat-label">Recovered</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-num" id="statTotal">0</span>
+          <span class="stat-label">Total Posts</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter & Category Bar -->
+    <section class="filter-bar" aria-label="Filter posts">
+      <div class="status-tabs" role="tablist">
+        <button type="button" class="status-tab active" data-status="all" role="tab" aria-selected="true">All Posts</button>
+        <button type="button" class="status-tab" data-status="lost" role="tab" aria-selected="false">Still Lost</button>
+        <button type="button" class="status-tab" data-status="recovered" role="tab" aria-selected="false">Recovered</button>
+      </div>
+
+      <div class="category-chips" id="categoryChips">
+        <button type="button" class="chip active" data-category="All">All</button>
+        <button type="button" class="chip" data-category="Electronics">Electronics</button>
+        <button type="button" class="chip" data-category="ID & Cards">ID &amp; Cards</button>
+        <button type="button" class="chip" data-category="Keys">Keys</button>
+        <button type="button" class="chip" data-category="Books & Notes">Books &amp; Notes</button>
+        <button type="button" class="chip" data-category="Accessories">Accessories</button>
+        <button type="button" class="chip" data-category="Other">Other</button>
+      </div>
+    </section>
+
+    <!-- Search Results Indicator -->
+    <div id="searchStatusBar" class="search-status-bar hidden">
+      <span id="searchStatusText"></span>
+      <button type="button" id="resetFiltersBtn" class="link-btn">Reset all filters</button>
+    </div>
+
+    <!-- Instagram-Style Feed Grid -->
+    <section id="feedGrid" class="feed-grid" aria-live="polite"></section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="empty-state hidden">
+      <div class="empty-icon">🔍</div>
+      <h3>No matching items found</h3>
+      <p>Try a different keyword or clear your filters, or be the first to post a found item!</p>
+      <button type="button" id="emptyResetBtn" class="btn btn-secondary">Show All Posts</button>
+    </div>
+  </main>
+
+  <!-- Mobile Floating Post Button -->
+  <button type="button" id="mobileFabBtn" class="mobile-fab" aria-label="Post Found Item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  </button>
+
+  <!-- Modal 1: Post Found Item -->
+  <div id="postModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="postModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="postModalTitle">Post a Found Item</h2>
+        <button type="button" class="close-modal-btn" data-close="postModal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="postForm" class="modal-body">
+        <!-- Photo Capture / Upload -->
+        <div class="form-group">
+          <label class="form-label">Item Photograph <span class="req">*</span></label>
+          <div class="photo-upload-box" id="photoDropZone">
+            <img id="postPhotoPreview" class="photo-preview hidden" alt="Selected item preview" />
+            <div id="liveCameraWrap" class="live-camera-wrap hidden">
+              <video id="cameraVideo" autoplay playsinline muted></video>
+              <div class="camera-controls">
+                <button type="button" id="capturePhotoBtn" class="btn btn-primary btn-sm">📸 Capture Photo</button>
+                <button type="button" id="closeCameraBtn" class="btn btn-secondary btn-sm">Cancel</button>
+              </div>
+            </div>
+            <div id="photoPlaceholder" class="photo-placeholder">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              <p>Click a photo with your camera or upload from your library</p>
+            </div>
+            <div class="photo-actions" id="photoActionsRow">
+              <button type="button" id="openCameraBtn" class="btn btn-secondary btn-sm">
+                📷 Take Photo
+              </button>
+              <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
+              <label class="btn btn-secondary btn-sm">
+                <input type="file" id="libraryInput" accept="image/*" hidden />
+                🖼️ Photo Library
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="itemTitle" class="form-label">Item Name <span class="req">*</span></label>
+            <input type="text" id="itemTitle" class="form-input" placeholder="e.g. White AirPods Pro Case" required maxlength="70" />
+          </div>
+          <div class="form-group">
+            <label for="itemCategory" class="form-label">Category <span class="req">*</span></label>
+            <select id="itemCategory" class="form-input" required>
+              <option value="Electronics">Electronics</option>
+              <option value="ID & Cards">ID &amp; Cards</option>
+              <option value="Keys">Keys</option>
+              <option value="Books & Notes">Books &amp; Notes</option>
+              <option value="Accessories">Accessories</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Separate Location Box -->
+        <div class="highlight-box location-box">
+          <label for="itemLocation" class="form-label">
+            <span class="box-badge">📍 Location Found</span> <span class="req">*</span>
+          </label>
+          <input
+            type="text"
+            id="itemLocation"
+            class="form-input"
+            placeholder="Where did you find it? (e.g. NMIMS Canteen Table 4)"
+            required
+            maxlength="80"
+          />
+          <div class="quick-chips" id="locationQuickChips">
+            <button type="button" class="mini-chip" data-loc="DJSCE Canteen">DJSCE Canteen</button>
+            <button type="button" class="mini-chip" data-loc="DJSCE Lobby">DJSCE Lobby</button>
+            <button type="button" class="mini-chip" data-loc="DJSCE Library">DJSCE Library</button>
+            <button type="button" class="mini-chip" data-loc="DJSCE 4th Floor Lab">DJSCE 4th Floor Lab</button>
+            <button type="button" class="mini-chip" data-loc="DJSCE Main Gate">DJSCE Main Gate</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="itemDescription" class="form-label">Description / Details <span class="req">*</span></label>
+          <textarea
+            id="itemDescription"
+            class="form-input"
+            rows="3"
+            placeholder="Describe any identifying marks, stickers, color, or where you left it (e.g. handed to security desk)..."
+            required
+            maxlength="300"
+          ></textarea>
+        </div>
+
+        <!-- Separate Contact Box -->
+        <div class="highlight-box contact-box">
+          <label for="itemContact" class="form-label">
+            <span class="box-badge">How to Contact You</span> <span class="req">*</span>
+          </label>
+          <div class="contact-input-grid">
+            <select id="itemContactType" class="form-input" aria-label="Contact platform">
+              <option value="whatsapp">WhatsApp</option>
+              <option value="instagram">Instagram</option>
+              <option value="phone">Phone Call</option>
+              <option value="email">Email</option>
+            </select>
+            <input
+              type="text"
+              id="itemContact"
+              class="form-input"
+              placeholder="e.g. +91 98xxx xxxxx or @rahul.svkm"
+              required
+              maxlength="80"
+            />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="postModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Publish Post</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Item Detail & Recovery -->
+  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-card modal-detail">
+      <button type="button" class="close-modal-btn floating-close" data-close="detailModal" aria-label="Close detail">&times;</button>
+      <div class="detail-layout">
+        <div class="detail-media">
+          <img id="detailImg" src="" alt="" />
+          <span id="detailStatusBadge" class="status-badge"></span>
+        </div>
+        <div class="detail-body">
+          <div class="detail-poster">
+            <img id="detailPosterAvatar" class="poster-avatar" alt="" />
+            <div>
+              <div id="detailPosterName" class="poster-name"></div>
+              <div id="detailPosterMeta" class="poster-meta"></div>
+            </div>
+            <span id="detailCategory" class="category-tag"></span>
+          </div>
+
+          <h2 id="detailTitle" class="detail-title"></h2>
+          <p id="detailDesc" class="detail-desc"></p>
+
+          <div class="detail-info-card">
+            <div class="info-label">📍 Location Found</div>
+            <div id="detailLocation" class="info-value"></div>
+          </div>
+
+          <div class="detail-info-card">
+            <div class="info-label">Contact Poster</div>
+            <div class="contact-value-row">
+              <span class="contact-platform-wrap">
+                <span id="detailContactIcon" class="contact-icon-badge"></span>
+                <a id="detailContact" class="info-value contact-link" target="_blank" rel="noopener noreferrer"></a>
+              </span>
+              <button type="button" id="copyContactBtn" class="btn btn-secondary btn-xs">Copy</button>
+            </div>
+          </div>
+
+          <div class="detail-actions">
+            <button type="button" id="toggleRecoveredBtn" class="btn btn-success btn-full">
+              ✅ Mark as Recovered
+            </button>
+            <button type="button" id="deletePostBtn" class="btn btn-danger-outline btn-sm hidden">
+              Delete My Post
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Account / Profile -->
+  <div id="accountModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="accountModalTitle">Your DJSCE Account</h2>
+        <button type="button" class="close-modal-btn" data-close="accountModal" aria-label="Close account modal">&times;</button>
+      </div>
+
+      <form id="accountForm" class="modal-body">
+        <div class="avatar-upload-section">
+          <div class="avatar-preview-wrap">
+            <img id="profileAvatarPreview" class="profile-avatar-lg hidden" alt="Profile preview" />
+            <span id="profileAvatarFallback" class="profile-avatar-fallback">SV</span>
+          </div>
+          <label class="btn btn-secondary btn-sm">
+            <input type="file" id="avatarLibraryInput" accept="image/*" hidden />
+            Upload Photo from Library
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label for="profileName" class="form-label">Full Name <span class="req">*</span></label>
+          <input type="text" id="profileName" class="form-input" placeholder="e.g. Aarav Mehta" required maxlength="50" />
+        </div>
+
+        <div class="form-group">
+          <label for="profileContact" class="form-label">Default Contact (auto-fills your posts)</label>
+          <div class="contact-input-grid">
+            <select id="profileContactType" class="form-input" aria-label="Default contact platform">
+              <option value="whatsapp">WhatsApp</option>
+              <option value="instagram">Instagram</option>
+              <option value="phone">Phone Call</option>
+              <option value="email">Email</option>
+            </select>
+            <input type="text" id="profileContact" class="form-input" placeholder="e.g. +91 98xxx xxxxx or @your_id" maxlength="80" />
+          </div>
+        </div>
+
+        <div class="modal-footer space-between">
+          <button type="button" id="signOutBtn" class="btn btn-ghost hidden">Sign Out</button>
+          <div class="footer-right">
+            <button type="button" class="btn btn-ghost" data-close="accountModal">Close</button>
+            <button type="submit" class="btn btn-primary">Save Account</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
